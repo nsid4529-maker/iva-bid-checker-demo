@@ -97,12 +97,12 @@ button.link{width:auto;padding:0;border:0;background:none;color:var(--key);font-
 <p class="soft fine" id="src"></p><p class="soft fine" id="info"></p>
 </div></div>
 <section><h2>If the industry were different</h2><div>
-<p>The same pool, priced as if every borrower worked in one industry. People who lose their job are assumed more likely to stop paying.</p>
+<p>The same pool, priced as if every borrower worked in one industry. People who lose their job are assumed more likely to stop paying. Accounts with their own failure rate in the file do not change.</p>
 <div class="scroll"><table id="industries" class="kinds"></table></div>
 <p class="soft fine"><b>The redundancy figures are real. The failure multipliers are assumptions.</b> Job cuts are per 1,000 employees a quarter, averaged over November 2023 to October 2026, from the <a href="https://www.ons.gov.uk/employmentandlabourmarket/peoplenotinwork/redundancies/datasets/redundanciesbyindustryagesexandreemploymentratesred02">Office for National Statistics</a>. An industry below 0.75 times the national figure gets 0.8×, up to 1.25 times gets 1×, up to 2 times gets 1.25×, and above that 1.5×. Defence companies and FMCG have no figure of their own, so they use all manufacturing.</p>
 </div></section>
 <section><h2>If the debts came from elsewhere</h2><div>
-<p>The same pool, priced as if every debt came from one source. The source stands in for how creditworthy the borrowers were.</p>
+<p>The same pool, priced as if every debt came from one source. The source stands in for how creditworthy the borrowers were. Accounts with their own failure rate in the file do not change.</p>
 <div class="scroll"><table id="lenders" class="kinds"></table></div>
 <p class="soft fine"><b>The failure multipliers are assumptions, not data.</b> I found no public failure rates by debt source, so each one is placed at one of four credit levels. Sources at the same level get the same price until you change a figure. 1× is the national average.</p>
 </div></section>
@@ -127,10 +127,10 @@ button.link{width:auto;padding:0;border:0;background:none;color:var(--key);font-
 <tr><td><code>dividends_received</code></td><td>Paid on this debt so far, in £</td><td>Lowers what is still owed, which any recoveries after failure are based on</td></tr>
 <tr><td><code>months_in_arrears</code></td><td>Months of missed payments. Three or more is a breach under the standard terms</td><td>Uses the multipliers under "Change the assumptions", which start at 1×</td></tr>
 <tr><td><code>payment_break_months</code></td><td>Months of agreed break still to come. Standard terms allow up to 9 in total</td><td>Moves payments back, and the plan can fail while you wait</td></tr>
-<tr><td><code>failure_rate_pct</code></td><td>Your own yearly failure rate for this account</td><td>Replaces the government rate, age and arrears for this account</td></tr>
+<tr><td><code>failure_rate_pct</code></td><td>Your own yearly failure rate for this account</td><td>Replaces the government rate for this account. Age, arrears, industry and debt source no longer change it</td></tr>
 <tr><td><code>age_at_start</code></td><td>Age when the IVA began</td><td>Younger people's plans fail more often. Blank means average</td></tr>
-<tr><td><code>borrower_industry</code></td><td>The industry the borrower works in, written as in the menu, or a short form such as tech, defence, fmcg, retail or nhs</td><td>Multiplies the failure rate by the figure in the industry table. Blank uses your choice on the page</td></tr>
-<tr><td><code>lender_type</code></td><td>Where the debt came from, written as in the menu, or a short form such as bank, energy, telecoms, retail or payday</td><td>Multiplies the failure rate by the figure in the debt source table. Blank uses your choice on the page</td></tr>
+<tr><td><code>borrower_industry</code></td><td>The industry the borrower works in, written as in the menu, or a short form such as tech, defence, fmcg, retail or nhs</td><td>Multiplies the failure rate by the figure in the industry table. Blank, unknown or unrecognised uses your choice on the page</td></tr>
+<tr><td><code>lender_type</code></td><td>Where the debt came from, written as in the menu, or a short form such as bank, energy, telecoms, retail or payday</td><td>Multiplies the failure rate by the figure in the debt source table. Blank, unknown or unrecognised uses your choice on the page</td></tr>
 <tr><td><code>supervisor</code>, <code>product</code></td><td>The firm running the IVA, and the type of debt</td><td>Only the breakdown above</td></tr>
 <tr><td><code>id</code></td><td>Any account reference</td><td>Used to refuse duplicates</td></tr>
 </tbody></table></div>
@@ -244,7 +244,7 @@ const ALSO = {
   status: ['iva_status', 'arrangement_status'], months_in_arrears: ['arrears_months', 'months_behind'],
   dividends_received: ['dividends_to_date', 'dividend_received'], supervisor: ['ip_firm', 'supervisor_firm'], product: ['product_type'],
   lender_type: ['issuer_type', 'creditor_type', 'original_lender_type', 'creditor_sector'],
-  borrower_industry: ['industry', 'employer_industry', 'employment_sector'],
+  borrower_industry: ['industry', 'employer_industry'],
 };
 const COLUMNS = [...Object.keys(ALSO), 'monthly_to_us', 'monthly_contribution', 'total_debts', 'expected_dividend_pence', 'age_at_start', 'payment_break_months', 'failure_rate_pct'];
 // Where the debt first came from, as a stand-in for the borrower's credit quality. x multiplies the monthly failure rate.
@@ -252,7 +252,7 @@ const COLUMNS = [...Object.keys(ALSO), 'monthly_to_us', 'monthly_contribution', 
 const STRONG = { quality: 'Strong', x: .8 }, AVERAGE = { quality: 'Average', x: 1 }, WEAKER = { quality: 'Weaker', x: 1.25 }, WEAKEST = { quality: 'Weakest', x: 1.5 };
 const LENDERS = {
   bank: { ...STRONG, name: 'High street bank or building society', also: ['bank', 'high street bank', 'building society', 'prime'] },
-  mixed: { ...AVERAGE, name: 'Mixed or not sure', also: ['mixed', 'other', 'unknown', 'debt purchaser', 'debt buyer'] },
+  mixed: { ...AVERAGE, name: 'Mixed or not sure', also: ['debt purchaser', 'debt buyer'] },
   union: { ...AVERAGE, name: 'Credit union', also: [] },
   car: { ...AVERAGE, name: 'Car finance', also: ['motor finance', 'auto', 'hire purchase'] },
   near: { ...WEAKER, name: 'Near-prime card or loan company', also: ['near prime'] },
@@ -270,7 +270,7 @@ const LENDERS = {
 const ALL_CUTS = 3.9;
 const job = (name, cuts, also) => { const r = cuts / ALL_CUTS; return { ...(r < .75 ? STRONG : r <= 1.25 ? AVERAGE : r <= 2 ? WEAKER : WEAKEST), name, cuts, also }; };
 const INDUSTRIES = {
-  any: job('Mixed or not sure', ALL_CUTS, ['mixed', 'other', 'unknown']),
+  any: job('Mixed or not sure', ALL_CUTS, []),
   health: job('Health or social care', 1.4, ['health', 'healthcare', 'nhs', 'social care']),
   army: job('Government or armed forces', 2, ['government', 'public sector', 'civil service', 'armed forces', 'military']),
   school: job('Education', 2.2, ['schools', 'teaching']),
@@ -286,13 +286,17 @@ const INDUSTRIES = {
   build: job('Construction', 6.8, ['building']),
   tech: job('Tech, media or telecoms', 10, ['tech', 'technology', 'it', 'software', 'media', 'telecoms', 'tmt']),
 };
+const FIXED = ['mixed', 'any']; // the national average in each list
 const KINDS = { ...LENDERS, ...INDUSTRIES }; // no key is in both
 const plain = text => text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-function kind(list, text, column) {
-  if (!text) return null;
-  const found = Object.keys(list).find(k => [plain(list[k].name), ...list[k].also].includes(plain(text)));
-  if (!found) throw Error(`${column} "${text}" is not one this page knows. Use one of: ${Object.values(list).map(l => l.name).join('; ')}`);
-  return found;
+// These all mean "not given", so the choice on the page is used.
+const BLANK = ['', 'mixed', 'other', 'unknown', 'n a', 'na', 'none', 'not known', 'not given', 'not sure'];
+// Null if not given. An unknown word also counts as not given, but is kept in odd so the page can say so.
+function kind(list, text, column, odd) {
+  const word = plain(text), found = Object.keys(list).find(k => [plain(list[k].name), ...list[k].also].includes(word));
+  if (found && !FIXED.includes(found)) return found;
+  if (!found && !BLANK.includes(word)) { const name = `${column} "${text}"`; odd.set(name, (odd.get(name) || 0) + 1); }
+  return null;
 }
 const STATUS = { active: ['', 'active', 'ongoing', 'live', 'current', 'approved'], failed: ['failed', 'terminated'], completed: ['completed', 'complete', 'settled'] };
 
@@ -308,6 +312,7 @@ function parsePool(text) {
   const twice = COLUMNS.find(c => head.indexOf(c) !== head.lastIndexOf(c));
   if (twice) throw Error(`Two columns both mean ${twice}: ${given.filter((_, i) => head[i] === twice).join(' and ')}`);
   const pool = [], ids = new Set();
+  pool.odd = new Map();
   pool.ignored = given.filter((g, i) => g && !COLUMNS.includes(head[i]));
   lines.forEach((line, i) => {
     if (!i || !line.replace(/[,\s]/g, '')) return;
@@ -319,7 +324,7 @@ function parsePool(text) {
       ids.add(r.id);
       const status = Object.keys(STATUS).find(k => STATUS[k].includes(r.status.toLowerCase()));
       if (!status) throw Error(`status "${r.status}" must be active, failed or completed`);
-      const lender = kind(LENDERS, r.lender_type, 'lender_type'), industry = kind(INDUSTRIES, r.borrower_industry, 'borrower_industry');
+      const lender = kind(LENDERS, r.lender_type, 'lender_type', pool.odd), industry = kind(INDUSTRIES, r.borrower_industry, 'borrower_industry', pool.odd);
       const a = {
         n: 1, status, reg: month(r.registered), balance: money(r.balance, 'balance'), band: null,
         received: r.dividends_received ? money(r.dividends_received, 'dividends_received') : 0,
@@ -479,16 +484,23 @@ function draw(){
   p.failed&&!o.recover&&`${plural(p.failed)} marked failed, owing ${gbp(p.failedBalance)}, ${is(p.failed)} priced at £0. Enter what you expect to recover under "Change the assumptions".`].filter(Boolean).join(' '));
  show('info',[p.breach&&`${plural(p.breach)} ${is(p.breach)} 3 or more months behind, which breaches the standard terms. ${o.late3==1?'No extra failures are assumed for that yet.':`Their failure rate is multiplied by ${o.late3}.`}`,
   p.pence&&`${plural(p.pence)} ${is(p.pence)} priced from pence in the £. The dividends received must be as at the pool date, so update the file if you change that date.`,p.completed&&`${plural(p.completed)} marked completed ${is(p.completed)} left out.`,p.noTerm&&`${plural(p.noTerm)} had no term, so 60 months is assumed.`,
+  pool.odd.size&&`Not recognised, so treated as blank: ${[...pool.odd].slice(0,5).map(([w,n])=>`${w} (${plural(n)})`).join(', ')}${pool.odd.size>5?' and '+(pool.odd.size-5)+' more':''}.`,
   pool.ignored.length&&`Columns not used: ${pool.ignored.slice(0,8).join(', ')}${pool.ignored.length>8?' and '+(pool.ignored.length-8)+' more':''}.`].filter(Boolean).join(' '));
  const row=(cells,tag,sum)=>{const tr=document.createElement('tr');if(sum)tr.className='sum';for(const x of cells){const c=document.createElement(tag);c.textContent=x;tr.append(c)}return tr},pence=(a,b)=>b?(100*a/b).toFixed(1)+'p':'–';
  $('parts').replaceChildren(row([$('split').value,'Accounts','Balance','Payments left','Worth','Per £1'],'th'),...breakdown(pool,D,o,$('split').value,r,s,d).map(x=>row([x.name,many(x.count),gbp(x.balance),gbp(x.promised),gbp(x.worth),pence(x.worth,x.balance)],'td')),row(['Whole pool',many(p.count),gbp(p.balance),gbp(p.promised),gbp(w),pence(w,p.balance)],'td',true));
- const note=(id,label)=>{const k=o[id],typed=pool.filter(a=>a[id]).length;return!FIXED.includes(k)&&`${label}: failure rate × ${o.kindX[k]}.${typed?` Not used for the ${plural(typed)} where the file gives one.`:''}`};
- show('quality',[note('industry','Industry'),note('lender','Debt source')].filter(Boolean).join(' ')||'Uses the national average failure rate.');
+ show('quality',notes(o));
  for(const list of[LENDERS,INDUSTRIES]){const done={};for(const k in list){const[v,i]=done[o.kindX[k]]??=(c=>[worth(c,r),bid>0?yearlyReturn(c,bid):null])(cashflows(prepare(pool,{...o,every:k}).groups,D,o,s,d));show('w-'+k,gbp(v));show('p-'+k,pence(v,p.balance));show('i-'+k,i===null?(bid>0?'n/a':'–'):i>=5?'Over 500%':pc(i))}}
  const none=at(0),total=a=>a.reduce((x,y)=>x+y,0),byQ=a=>a.reduce((q,x,k)=>(q[Math.floor(k/3)]=(q[Math.floor(k/3)]||0)+x,q),[]),q=byQ(c),all=byQ(none);while(all.length<q.length)all.push(0);const top=Math.max(...all,...q),[unit,u]=top>=1e7?[1e6,'m']:top>=1e4?[1e3,'k']:[1,''];
  show('kept',gbp(total(c))+' expected');const gap=total(none)-total(c);show('lost',gbp(Math.abs(gap))+(gap<0?' more than if no plan failed':` lost to failed plans${o.recover?', after recoveries':''}`));
  if(total(c)>0)bars('chart',q,q.map((_,k)=>'Q'+(k+1)),x=>u&&x?'£'+many(+(x/unit).toFixed(1))+u:gbp(x),all);else $('chart').innerHTML='<p class="soft">No cash expected.</p>'}
-const FIXED=['mixed','any'];
+// What the two menus really do to this pool. An account's own failure rate beats both.
+function notes(o){
+ const open=pool.filter(a=>a.own===null),fixed=pool.length-open.length;
+ if(!open.length)return'Every account has its own failure rate, so these menus change nothing.';
+ const one=(id,label)=>{const given=open.filter(a=>a[id]).length,rest=open.length-given,set=!FIXED.includes(o[id]);
+  return[given&&`${label} comes from the file for ${plural(given)}.`,set&&(rest?`${label}: failure rate × ${o.kindX[o[id]]}${given||fixed?` for ${plural(rest)}`:''}.`:`Your ${label.toLowerCase()} choice is not used.`)]};
+ const said=[...one('industry','Industry'),...one('lender','Debt source')].filter(Boolean);
+ return[o.own===null?(said.length?'':'Uses the national average failure rate.'):'Starts from the yearly failure rate you entered.',...said,fixed&&`${plural(fixed)} with a failure rate in the file ${fixed===1?'is':'are'} not changed.`].filter(Boolean).join(' ')}
 const SAMPLE='Made-up sample';
 function use(text,label,year){try{const p=parsePool(text);pending=!(year&&pool&&pool.year);p.year=year;pool=p;name=label;fileErr='';if(!year)$('owed').value=$('cash').value=''}
  catch(e){fileErr=(year?e.message.replace('Line 2: ',''):e.message)+(pool?'. Still showing '+(pool.year?'your last numbers':name)+'.':'')}
